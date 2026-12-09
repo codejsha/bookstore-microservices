@@ -1,8 +1,5 @@
 package com.codejsha.bookstore.settlement.support
 
-import com.codejsha.bookstore.settlement.application.SettlementRunConflictException
-import com.codejsha.bookstore.settlement.application.port.LaunchedRun
-import com.codejsha.bookstore.settlement.application.port.SettlementJobLauncher
 import com.codejsha.bookstore.settlement.application.port.SettlementRunLock
 import com.codejsha.bookstore.settlement.application.port.repo.DailySettlementRepo
 import com.codejsha.bookstore.settlement.application.port.repo.DailySettlementResult
@@ -15,8 +12,6 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -41,28 +36,6 @@ class FakeDailySettlementRepo(
         rows.firstOrNull { it.uid == uid }
             ?: throw NoSuchElementException("Settlement with uid $uid not found")
 }
-
-class FakeSettlementJobLauncher(
-    private val running: Set<LocalDate> = emptySet(),
-    private val launchError: RuntimeException? = null,
-) : SettlementJobLauncher {
-
-    var lastLaunch: LaunchArgs? = null
-        private set
-
-    data class LaunchArgs(val targetDate: LocalDate, val runUid: UUID, val rerun: Boolean)
-
-    override fun runningTargetDates(): Set<LocalDate> = running
-
-    override fun launch(targetDate: LocalDate, runUid: UUID, rerun: Boolean): LaunchedRun {
-        launchError?.let { throw it }
-        lastLaunch = LaunchArgs(targetDate, runUid, rerun)
-        return LaunchedRun(status = "STARTED", startedAt = LocalDateTime.now(ZoneOffset.UTC))
-    }
-}
-
-fun conflictingLauncher(message: String = "already running"): FakeSettlementJobLauncher =
-    FakeSettlementJobLauncher(launchError = SettlementRunConflictException(message))
 
 class FakeSettlementRunLock(
     heldBy: Map<LocalDate, String> = emptyMap(),

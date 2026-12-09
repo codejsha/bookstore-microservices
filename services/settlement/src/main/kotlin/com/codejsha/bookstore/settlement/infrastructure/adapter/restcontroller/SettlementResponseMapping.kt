@@ -2,12 +2,10 @@ package com.codejsha.bookstore.settlement.infrastructure.adapter.restcontroller
 
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementDetailResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementFindResponse
-import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementRunResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementSourceType
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementStatus
 import com.codejsha.bookstore.settlement.domain.aggregate.DailySettlement
 import com.codejsha.bookstore.settlement.domain.aggregate.SettlementDetailEntity
-import com.codejsha.bookstore.settlement.domain.aggregate.SettlementRun
 import java.time.ZoneOffset
 
 internal fun toSettlementFindResponse(agg: DailySettlement) = SettlementFindResponse(
@@ -25,13 +23,6 @@ internal fun toSettlementFindResponse(agg: DailySettlement) = SettlementFindResp
     details = agg.details.takeIf { it.isNotEmpty() }?.map { toSettlementDetailResponse(it) },
     createdAt = agg.createdAt.atOffset(ZoneOffset.UTC),
     updatedAt = agg.updatedAt?.atOffset(ZoneOffset.UTC),
-)
-
-internal fun toSettlementRunResponse(run: SettlementRun) = SettlementRunResponse(
-    uid = run.uid.toString(),
-    targetDate = run.targetDate,
-    status = run.status,
-    startedAt = run.startedAt.atOffset(ZoneOffset.UTC),
 )
 
 internal fun toSettlementDetailResponse(entity: SettlementDetailEntity) = SettlementDetailResponse(

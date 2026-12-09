@@ -1,12 +1,7 @@
 package com.codejsha.bookstore.settlement.infrastructure.batch
 
-import com.codejsha.bookstore.settlement.application.SettlementRunConflictException
 import com.codejsha.bookstore.settlement.application.port.SettlementRunLock
-import com.codejsha.bookstore.settlement.application.usecase.TriggerSettlementRunUseCase
-import com.codejsha.bookstore.settlement.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.settlement.support.SettlementPostgresIntegrationTest
-import com.codejsha.platform.shared.data.ActorContext
-import com.codejsha.platform.shared.data.ActorType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.batch.core.BatchStatus
@@ -22,7 +17,6 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.UUID
-import kotlin.test.assertFailsWith
 
 class SettlementJobIntegrationTest : SettlementPostgresIntegrationTest() {
 
@@ -37,11 +31,6 @@ class SettlementJobIntegrationTest : SettlementPostgresIntegrationTest() {
 
     @Autowired
     private lateinit var runLock: SettlementRunLock
-
-    @Autowired
-    private lateinit var triggerSettlementRunUseCase: TriggerSettlementRunUseCase
-
-    private val actorContext = ActorContext(actorId = 0L, actorType = ActorType.USER)
 
     private val kst = ZoneId.of("Asia/Seoul")
 
@@ -201,20 +190,6 @@ class SettlementJobIntegrationTest : SettlementPostgresIntegrationTest() {
         assertEquals(true, runLock.tryAcquire(date, "run-1"))
         assertEquals(false, runLock.tryAcquire(date, "run-2"))
         assertEquals(true, runLock.tryAcquire(date.minusDays(1), "run-2"))
-    }
-
-    @Test
-    fun `triggerSettlementRun_dateLockedByAnotherPod_rejectsEvenARerunRequest`() {
-        val date = LocalDate.now(kst).minusDays(2)
-        assertEquals(true, runLock.tryAcquire(date, "other-pod-run"))
-
-        assertFailsWith<SettlementRunConflictException> {
-            triggerSettlementRunUseCase.triggerSettlementRun(
-                TriggerSettlementRunCommand(targetDate = date, rerun = true),
-                actorContext,
-            )
-        }
-        assertEquals(true, runLock.isHeldBy(date, "other-pod-run"))
     }
 
     @Test

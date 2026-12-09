@@ -23,12 +23,3 @@ interface Settlements {
   @get
   read(@path settlementUid: uuid): SettlementFindResponse | NotFoundError;
 }
-
-@route("/api/v1/settlement-runs")
-@tag("Settlement")
-@useAuth(BearerAuth)
-interface SettlementRuns {
-  @doc("Trigger a manual re-settlement run for a closed business date (D-1 or earlier). Rejected with 400 if a run for that date is already running, if the date is already settled (unless rerun=true), or if the date is not yet closed.")
-  @post
-  create(@body request: SettlementRunRequest): SettlementRunResponse | BadRequestError;
-}

@@ -2,8 +2,6 @@ package com.codejsha.bookstore.settlement.infrastructure.adapter.restcontroller
 
 import com.codejsha.bookstore.generated.application.port.openapi.model.BadRequestError
 import com.codejsha.bookstore.generated.application.port.openapi.model.NotFoundError
-import com.codejsha.bookstore.settlement.application.SettlementRunConflictException
-import com.codejsha.bookstore.settlement.application.SettlementRunValidationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -12,14 +10,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
 class SettlementExceptionHandler {
-
-    @ExceptionHandler(SettlementRunValidationException::class)
-    fun handleValidation(e: SettlementRunValidationException): ResponseEntity<BadRequestError> =
-        badRequest(e.message ?: "Invalid settlement run request")
-
-    @ExceptionHandler(SettlementRunConflictException::class)
-    fun handleConflict(e: SettlementRunConflictException): ResponseEntity<BadRequestError> =
-        badRequest(e.message ?: "Settlement run conflict")
 
     @ExceptionHandler(NoSuchElementException::class)
     fun handleNotFound(e: NoSuchElementException): ResponseEntity<NotFoundError> =

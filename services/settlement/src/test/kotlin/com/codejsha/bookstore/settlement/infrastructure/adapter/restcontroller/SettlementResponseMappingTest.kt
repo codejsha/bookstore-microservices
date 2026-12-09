@@ -2,10 +2,8 @@ package com.codejsha.bookstore.settlement.infrastructure.adapter.restcontroller
 
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementDetailResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementFindResponse
-import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementRunResponse
 import com.codejsha.bookstore.settlement.domain.aggregate.DailySettlement
 import com.codejsha.bookstore.settlement.domain.aggregate.SettlementDetailEntity
-import com.codejsha.bookstore.settlement.domain.aggregate.SettlementRun
 import com.codejsha.bookstore.settlement.domain.constant.SettlementSourceType
 import com.codejsha.bookstore.settlement.domain.constant.SettlementStatus
 import org.junit.jupiter.api.Test
@@ -109,25 +107,6 @@ class SettlementResponseMappingTest {
         assertEquals(ApiSourceType.PAYMENT, response.sourceType)
         assertEquals(OCCURRED_AT, response.occurredAt.toLocalDateTime())
         assertEquals(ZoneOffset.UTC, response.occurredAt.offset)
-    }
-
-    @Test
-    fun `toSettlementRunResponse_launchedRun_mapsEveryField`() {
-        val runUid = UUID.fromString("33333333-3333-3333-3333-333333333333")
-
-        val response = toSettlementRunResponse(
-            SettlementRun(uid = runUid, targetDate = DATE, status = "STARTING", startedAt = CREATED_AT),
-        )
-
-        assertEquals(
-            SettlementRunResponse(
-                uid = runUid.toString(),
-                targetDate = DATE,
-                status = "STARTING",
-                startedAt = OffsetDateTime.of(2026, 7, 2, 2, 0, 0, 0, ZoneOffset.UTC),
-            ),
-            response,
-        )
     }
 
     private fun settlement(

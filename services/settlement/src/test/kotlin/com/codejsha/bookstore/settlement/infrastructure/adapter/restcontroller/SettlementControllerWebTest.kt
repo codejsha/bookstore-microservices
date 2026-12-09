@@ -1,15 +1,10 @@
 package com.codejsha.bookstore.settlement.infrastructure.adapter.restcontroller
 
-import com.codejsha.bookstore.settlement.application.SettlementRunConflictException
-import com.codejsha.bookstore.settlement.application.SettlementRunValidationException
 import com.codejsha.bookstore.settlement.application.usecase.SettlementUseCase
-import com.codejsha.bookstore.settlement.application.usecase.TriggerSettlementRunUseCase
 import com.codejsha.bookstore.settlement.domain.aggregate.DailySettlement
 import com.codejsha.bookstore.settlement.domain.aggregate.SettlementDetailEntity
-import com.codejsha.bookstore.settlement.domain.aggregate.SettlementRun
 import com.codejsha.bookstore.settlement.domain.constant.SettlementSourceType
 import com.codejsha.bookstore.settlement.domain.constant.SettlementStatus
-import com.codejsha.bookstore.settlement.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.settlement.domain.model.option.SettlementQueryOption
 import com.codejsha.bookstore.settlement.infrastructure.support.auth.HttpPrincipalResolver
 import com.codejsha.platform.shared.data.ActorContext
@@ -62,18 +57,6 @@ class SettlementControllerWebTest {
         }
     }
 
-    private class RecordingTriggerUseCase(
-        private val error: RuntimeException? = null,
-    ) : TriggerSettlementRunUseCase {
-        var command: TriggerSettlementRunCommand? = null
-
-        override fun triggerSettlementRun(command: TriggerSettlementRunCommand, context: ActorContext): SettlementRun {
-            error?.let { throw it }
-            this.command = command
-            return SettlementRun(uid = RUN_UID, targetDate = command.targetDate, status = "STARTING", startedAt = CREATED_AT)
-        }
-    }
-
     private val settlementUseCase = RecordingSettlementUseCase(listOf(settlement()))
 
     @AfterEach
@@ -121,7 +104,7 @@ class SettlementControllerWebTest {
     @Test
     fun `settlementsGetAll_noPageable_queriesUnpaged`() {
         bindPrincipal(roles = "STAFF")
-        val controller = SettlementController(settlementUseCase, RecordingTriggerUseCase(), resolver)
+        val controller = SettlementController(settlementUseCase, resolver)
 
         val response = controller.settlementsGetAll(null, null, null)
 
@@ -196,73 +179,20 @@ class SettlementControllerWebTest {
     }
 
     @Test
-    fun `settlementRunsCreate_managerRequest_answersAcceptedWithTheRun`() {
-        val trigger = RecordingTriggerUseCase()
-
-        mockMvc(trigger).perform(
+    fun `settlementRuns_removedTriggerEndpoint_answersNotFound`() {
+        mockMvc().perform(
             post("/api/v1/settlement-runs")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"target_date":"2026-07-01","rerun":true}""")
+                .content("""{"target_date":"2026-07-01"}""")
                 .header("X-User-Id", ACTOR_UID).header("X-User-Roles", "MANAGER,STAFF"),
-        )
-            .andExpect(status().isAccepted)
-            .andExpect(jsonPath("$.uid").value(RUN_UID.toString()))
-            .andExpect(jsonPath("$.target_date").value("2026-07-01"))
-            .andExpect(jsonPath("$.status").value("STARTING"))
-
-        assertEquals(TriggerSettlementRunCommand(targetDate = DATE, rerun = true), trigger.command)
-    }
-
-    @Test
-    fun `settlementRunsCreate_rerunOmitted_defaultsToNoRerun`() {
-        val trigger = RecordingTriggerUseCase()
-
-        mockMvc(trigger).perform(
-            post("/api/v1/settlement-runs")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"target_date":"2026-07-01"}""")
-                .header("X-User-Id", ACTOR_UID).header("X-User-Roles", "MANAGER"),
-        ).andExpect(status().isAccepted)
-
-        assertEquals(TriggerSettlementRunCommand(targetDate = DATE, rerun = false), trigger.command)
-    }
-
-    @Test
-    fun `settlementRunsCreate_runConflict_answersBadRequestProblem`() {
-        val trigger = RecordingTriggerUseCase(SettlementRunConflictException("A settlement run for 2026-07-01 is already running"))
-
-        mockMvc(trigger).perform(
-            post("/api/v1/settlement-runs")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"target_date":"2026-07-01"}""")
-                .header("X-User-Id", ACTOR_UID).header("X-User-Roles", "MANAGER"),
-        )
-            .andExpect(status().isBadRequest)
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.status").value(400))
-            .andExpect(jsonPath("$.detail").value("A settlement run for 2026-07-01 is already running"))
-    }
-
-    @Test
-    fun `settlementRunsCreate_dateNotClosed_answersBadRequestProblem`() {
-        val trigger = RecordingTriggerUseCase(SettlementRunValidationException("targetDate must be a closed past day"))
-
-        mockMvc(trigger).perform(
-            post("/api/v1/settlement-runs")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"target_date":"2026-07-01"}""")
-                .header("X-User-Id", ACTOR_UID).header("X-User-Roles", "SYSTEM"),
-        )
-            .andExpect(status().isBadRequest)
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.detail").value("targetDate must be a closed past day"))
+        ).andExpect(status().isNotFound)
     }
 
     private val resolver = HttpPrincipalResolver(ObjectMapper())
 
-    private fun mockMvc(trigger: TriggerSettlementRunUseCase = RecordingTriggerUseCase()): MockMvc =
+    private fun mockMvc(): MockMvc =
         MockMvcBuilders
-            .standaloneSetup(SettlementController(settlementUseCase, trigger, resolver))
+            .standaloneSetup(SettlementController(settlementUseCase, resolver))
             .setControllerAdvice(SettlementExceptionHandler())
             .setCustomArgumentResolvers(PageableHandlerMethodArgumentResolver())
             .build()
@@ -310,7 +240,6 @@ class SettlementControllerWebTest {
     private companion object {
         const val ACTOR_UID = "11111111-1111-1111-1111-111111111111"
         val SETTLEMENT_UID: UUID = UUID.fromString("22222222-2222-2222-2222-222222222222")
-        val RUN_UID: UUID = UUID.fromString("33333333-3333-3333-3333-333333333333")
         val DETAIL_UID: UUID = UUID.fromString("44444444-4444-4444-4444-444444444444")
         val DATE: LocalDate = LocalDate.of(2026, 7, 1)
         val CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 7, 2, 2, 0, 0)
