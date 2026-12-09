@@ -3,14 +3,10 @@ package com.codejsha.bookstore.admin.infrastructure.adapter.restclient
 import com.codejsha.bookstore.admin.application.port.restclient.SettlementClient
 import com.codejsha.bookstore.admin.domain.model.external.SettlementBucket
 import com.codejsha.bookstore.admin.domain.model.external.SettlementDetailLine
-import com.codejsha.bookstore.admin.domain.model.external.SettlementRunAck
-import com.codejsha.bookstore.admin.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.admin.domain.model.option.SettlementQueryOption
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.api.SettlementApi
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementDetailResponse
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementFindResponse
-import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementRunRequest
-import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementRunResponse
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementStatus
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -34,11 +30,6 @@ class SettlementRestClient(
 
     override fun findSettlement(uid: String): SettlementBucket =
         settlementApi.settlementsRead(uid).toBucket()
-
-    override fun triggerSettlementRun(command: TriggerSettlementRunCommand): SettlementRunAck =
-        settlementApi.settlementRunsCreate(
-            SettlementRunRequest(targetDate = command.targetDate, rerun = command.rerun),
-        ).toAck()
 
     // ─── Mapping ────────────────────────────────────────────────────────────
 
@@ -71,12 +62,5 @@ class SettlementRestClient(
         currency = currency,
         paymentMethod = paymentMethod,
         occurredAt = occurredAt,
-    )
-
-    private fun SettlementRunResponse.toAck() = SettlementRunAck(
-        uid = uid,
-        targetDate = targetDate,
-        status = status,
-        startedAt = startedAt,
     )
 }

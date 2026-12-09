@@ -2,7 +2,6 @@ package com.codejsha.bookstore.admin.domain.service
 
 import com.codejsha.bookstore.admin.application.port.restclient.SettlementClient
 import com.codejsha.bookstore.admin.application.usecase.SettlementUseCase
-import com.codejsha.bookstore.admin.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.admin.domain.model.option.SettlementQueryOption
 import com.codejsha.platform.shared.data.ActorContext
 import org.springframework.data.domain.Pageable
@@ -20,7 +19,4 @@ class SettlementService(
     ) = settlementClient.findAllSettlements(option, pageable)
 
     override fun findSettlement(uid: String, context: ActorContext) = settlementClient.findSettlement(uid)
-
-    override fun triggerSettlementRun(command: TriggerSettlementRunCommand, context: ActorContext) =
-        settlementClient.triggerSettlementRun(command)
 }

@@ -3,12 +3,9 @@ package com.codejsha.bookstore.admin.infrastructure.adapter.restcontroller
 import com.codejsha.bookstore.admin.application.usecase.SettlementUseCase
 import com.codejsha.bookstore.admin.domain.model.external.SettlementBucket
 import com.codejsha.bookstore.admin.domain.model.external.SettlementDetailLine
-import com.codejsha.bookstore.admin.domain.model.external.SettlementRunAck
-import com.codejsha.bookstore.admin.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.admin.domain.model.option.SettlementQueryOption
 import com.codejsha.bookstore.admin.infrastructure.support.auth.ForbiddenException
 import com.codejsha.bookstore.admin.infrastructure.support.auth.HttpPrincipalResolver
-import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementRunRequest
 import com.codejsha.platform.shared.data.ActorContext
 import com.codejsha.platform.shared.data.ActorType
 import org.junit.jupiter.api.AfterEach
@@ -54,9 +51,6 @@ class AdminSettlementControllerTest {
 
         assertFailsWith<ForbiddenException> { controller.adminSettlementsListSettlements(null, null, null) }
         assertFailsWith<ForbiddenException> { controller.adminSettlementsReadSettlement(BUCKET_UID) }
-        assertFailsWith<ForbiddenException> {
-            controller.adminSettlementsTriggerRun(AdminSettlementRunRequest(targetDate = DATE))
-        }
         verifyNoInteractions(useCase)
     }
 
@@ -99,55 +93,6 @@ class AdminSettlementControllerTest {
         assertEquals("CONFIRMED", body.items.first().status)
     }
 
-    @Test
-    fun `triggerRun answers 202 with the run acknowledgement`() {
-        bindPrincipal(roles = "MANAGER,STAFF,USER")
-        val useCase = mock(SettlementUseCase::class.java)
-        val controller = AdminSettlementController(useCase, resolver)
-        val ack = SettlementRunAck(
-            uid = RUN_UID,
-            targetDate = DATE,
-            status = "RUNNING",
-            startedAt = TS,
-        )
-        given(useCase.triggerSettlementRun(TriggerSettlementRunCommand(DATE, rerun = true), controllerContext))
-            .willReturn(ack)
-
-        val response = controller.adminSettlementsTriggerRun(
-            AdminSettlementRunRequest(targetDate = DATE, rerun = true),
-        )
-
-        assertEquals(202, response.statusCode.value())
-        assertEquals(RUN_UID, response.body?.uid)
-        assertEquals("RUNNING", response.body?.status)
-    }
-
-    @Test
-    fun `triggerRun defaults rerun to false when absent`() {
-        bindPrincipal(roles = "MANAGER,STAFF,USER")
-        val useCase = mock(SettlementUseCase::class.java)
-        val controller = AdminSettlementController(useCase, resolver)
-        val ack = SettlementRunAck(uid = RUN_UID, targetDate = DATE, status = "RUNNING", startedAt = TS)
-        val command = TriggerSettlementRunCommand(targetDate = DATE, rerun = false)
-        given(useCase.triggerSettlementRun(command, controllerContext)).willReturn(ack)
-
-        controller.adminSettlementsTriggerRun(AdminSettlementRunRequest(targetDate = DATE))
-
-        verify(useCase).triggerSettlementRun(command, controllerContext)
-    }
-
-    @Test
-    fun `a staff caller cannot trigger a settlement run`() {
-        bindPrincipal(roles = "STAFF,USER")
-        val useCase = mock(SettlementUseCase::class.java)
-        val controller = AdminSettlementController(useCase, resolver)
-
-        assertFailsWith<ForbiddenException> {
-            controller.adminSettlementsTriggerRun(AdminSettlementRunRequest(targetDate = DATE))
-        }
-        verifyNoInteractions(useCase)
-    }
-
     private fun bucket(withDetails: Boolean) = SettlementBucket(
         uid = BUCKET_UID,
         settlementDate = DATE,
@@ -183,7 +128,6 @@ class AdminSettlementControllerTest {
     private companion object {
         const val BUCKET_UID = "22222222-2222-2222-2222-222222222222"
         const val DETAIL_UID = "33333333-3333-3333-3333-333333333333"
-        const val RUN_UID = "44444444-4444-4444-4444-444444444444"
         val DATE: LocalDate = LocalDate.of(2026, 7, 1)
         val TS: OffsetDateTime = OffsetDateTime.of(2026, 7, 2, 0, 0, 0, 0, ZoneOffset.UTC)
     }

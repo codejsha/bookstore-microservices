@@ -25,11 +25,4 @@ interface AdminSettlements {
   readSettlement(
     @path uid: uuid,
   ): AdminSettlementResponse | NotFoundError | UnauthorizedError | ForbiddenError;
-
-  @doc("Trigger a manual re-settlement run for a closed business date. Rejected with 400 if a run for that date is already running, the date is already settled (unless rerun=true), or the date is not yet closed.")
-  @route("settlement-runs")
-  @post
-  triggerRun(
-    @body body: AdminSettlementRunRequest,
-  ): AdminSettlementRunResponse | BadRequestError | UnauthorizedError | ForbiddenError;
 }

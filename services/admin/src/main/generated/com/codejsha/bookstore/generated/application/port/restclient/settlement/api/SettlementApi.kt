@@ -4,40 +4,18 @@ package com.codejsha.bookstore.generated.application.port.restclient.settlement.
 
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementFindAllResponse
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementFindResponse
-import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementRunRequest
-import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementRunResponse
 import com.codejsha.bookstore.generated.application.port.restclient.settlement.model.SettlementStatus
 import java.time.LocalDate
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.service.annotation.GetExchange
 import org.springframework.web.service.annotation.HttpExchange
-import org.springframework.web.service.annotation.PostExchange
 
 /**
  * Settlement API
  */
 @HttpExchange
 interface SettlementApi {
-
-    /**
-     * Trigger a manual re-settlement run for a closed business date (D-1 or earlier). Rejected with 400 if a run for that date is already running, if the date is already settled (unless rerun=true), or if the date is not yet closed.
-     * Errors:
-     * 400 (BadRequestError) — The server could not understand the request due to invalid syntax.
-     *
-     * POST /api/v1/settlement-runs
-     * @param requestBody @RequestBody
-     * @return SettlementRunResponse
-     */
-    @PostExchange(
-        url = "/api/v1/settlement-runs",
-        contentType = "application/json",
-        accept = ["application/json"]
-    )
-    fun settlementRunsCreate(
-        @RequestBody requestBody: SettlementRunRequest
-    ): SettlementRunResponse
 
     /**
      * Find settlement buckets, optionally filtered by date and status

@@ -1,19 +1,15 @@
 package com.codejsha.bookstore.admin.infrastructure.adapter.restclient
 
 import com.codejsha.bookstore.admin.domain.model.UnsupportedValueException
-import com.codejsha.bookstore.admin.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.admin.domain.model.external.SettlementBucket
 import com.codejsha.bookstore.admin.domain.model.external.SettlementDetailLine
-import com.codejsha.bookstore.admin.domain.model.external.SettlementRunAck
 import com.codejsha.bookstore.admin.domain.model.option.SettlementQueryOption
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.data.domain.Pageable
-import org.springframework.http.HttpStatus
 import org.springframework.web.client.HttpClientErrorException
-import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.context.request.RequestContextHolder
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -112,62 +108,6 @@ class SettlementRestClientTest {
         client.findSettlement("settlement-1")
 
         assertEquals(CALLER_AUTHORIZATION, downstream.onlyRequest().authorization)
-    }
-
-    @Test
-    fun `triggerSettlementRun_rerunForDate_postsIsoTargetDateAndMapsAck`() {
-        downstream.respond(
-            """{"uid":"run-1","target_date":"2026-10-07","status":"STARTED","started_at":"2026-10-08T02:00:00Z"}""",
-            status = 202,
-        )
-
-        val ack = client.triggerSettlementRun(TriggerSettlementRunCommand(LocalDate.of(2026, 10, 7), rerun = true))
-
-        val request = downstream.onlyRequest()
-        assertEquals("POST", request.method)
-        assertEquals("/api/v1/settlement-runs", request.path)
-        assertEquals(mapOf("target_date" to "2026-10-07", "rerun" to true), request.json())
-        assertEquals(
-            SettlementRunAck(
-                uid = "run-1",
-                targetDate = LocalDate.of(2026, 10, 7),
-                status = "STARTED",
-                startedAt = utc(2026, 10, 8, 2, 0),
-            ),
-            ack,
-        )
-    }
-
-    @Test
-    fun `triggerSettlementRun_firstRun_postsRerunFalse`() {
-        downstream.respond(
-            """{"uid":"run-2","target_date":"2026-10-08","status":"STARTED","started_at":"2026-10-09T02:00:00Z"}""",
-            status = 202,
-        )
-
-        client.triggerSettlementRun(TriggerSettlementRunCommand(LocalDate.of(2026, 10, 8), rerun = false))
-
-        assertEquals(mapOf("target_date" to "2026-10-08", "rerun" to false), downstream.onlyRequest().json())
-    }
-
-    @Test
-    fun `triggerSettlementRun_runAlreadyInProgress_propagatesConflict`() {
-        downstream.respond("""{"title":"Conflict","status":409}""", status = 409)
-
-        assertFailsWith<HttpClientErrorException.Conflict> {
-            client.triggerSettlementRun(TriggerSettlementRunCommand(LocalDate.of(2026, 10, 7), rerun = false))
-        }
-    }
-
-    @Test
-    fun `triggerSettlementRun_downstreamFailure_propagatesServerError`() {
-        downstream.respond(status = 500)
-
-        val failure = assertFailsWith<HttpServerErrorException> {
-            client.triggerSettlementRun(TriggerSettlementRunCommand(LocalDate.of(2026, 10, 7), rerun = true))
-        }
-
-        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, failure.statusCode)
     }
 
     private companion object {

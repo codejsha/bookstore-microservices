@@ -30,10 +30,3 @@ data class SettlementDetailLine(
     val paymentMethod: String?,
     val occurredAt: OffsetDateTime,
 )
-
-data class SettlementRunAck(
-    val uid: String,
-    val targetDate: LocalDate,
-    val status: String,
-    val startedAt: OffsetDateTime,
-)

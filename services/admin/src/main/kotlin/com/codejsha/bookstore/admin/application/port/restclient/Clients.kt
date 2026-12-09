@@ -6,14 +6,12 @@ import com.codejsha.bookstore.admin.domain.model.external.Payment
 import com.codejsha.bookstore.admin.domain.model.external.Refund
 import com.codejsha.bookstore.admin.domain.model.external.RiskEntry
 import com.codejsha.bookstore.admin.domain.model.external.SettlementBucket
-import com.codejsha.bookstore.admin.domain.model.external.SettlementRunAck
 import com.codejsha.bookstore.admin.domain.model.external.Stock
 import com.codejsha.bookstore.admin.domain.model.external.Subject
 import com.codejsha.bookstore.admin.domain.model.external.User
 import com.codejsha.bookstore.admin.domain.model.external.Warehouse
 import com.codejsha.bookstore.admin.domain.model.external.Work
 import com.codejsha.bookstore.admin.domain.model.command.FlagRiskCommand
-import com.codejsha.bookstore.admin.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.admin.domain.model.command.WorkCreateCommand
 import com.codejsha.bookstore.admin.domain.model.command.WorkUpdateCommand
 import com.codejsha.bookstore.admin.domain.model.option.OrderQueryOption
@@ -96,6 +94,4 @@ interface SettlementClient {
     fun findAllSettlements(option: SettlementQueryOption, pageable: Pageable): Page<SettlementBucket>
 
     fun findSettlement(uid: String): SettlementBucket
-
-    fun triggerSettlementRun(command: TriggerSettlementRunCommand): SettlementRunAck
 }
