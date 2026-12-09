@@ -3,7 +3,6 @@ package com.codejsha.bookstore.settlement.infrastructure.support
 import com.codejsha.platform.shared.vault.VaultCredentialBinding
 import com.codejsha.platform.shared.vault.VaultCredentialWatcher
 import com.zaxxer.hikari.HikariDataSource
-import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.nio.file.Path
@@ -14,17 +13,11 @@ import javax.sql.DataSource
 class VaultCredentialConfig {
 
     @Bean(initMethod = "start", destroyMethod = "stop")
-    fun vaultCredentialWatcher(
-        dataSource: DataSource,
-        @Qualifier("paymentDataSource") paymentDataSource: HikariDataSource,
-    ): VaultCredentialWatcher =
+    fun vaultCredentialWatcher(dataSource: DataSource): VaultCredentialWatcher =
         VaultCredentialWatcher(
             listOf(
                 VaultCredentialBinding(DB_SECRETS_FILE, "db.username", "db.password") {
                     dataSource.unwrapHikari()
-                },
-                VaultCredentialBinding(PAYMENT_DB_SECRETS_FILE, PAYMENT_DB_USERNAME_KEY, PAYMENT_DB_PASSWORD_KEY) {
-                    paymentDataSource
                 },
             ),
         )

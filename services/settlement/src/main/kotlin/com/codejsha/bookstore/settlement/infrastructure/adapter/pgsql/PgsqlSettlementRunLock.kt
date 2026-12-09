@@ -4,6 +4,7 @@ import com.codejsha.bookstore.settlement.application.port.SettlementRunLock
 import com.codejsha.bookstore.settlement.config.properties.SettlementBatchProperties
 import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
@@ -19,6 +20,7 @@ import kotlin.uuid.toJavaUuid
 import javax.sql.DataSource
 
 @Repository
+@ConditionalOnBooleanProperty("settlement.batch.enabled")
 class PgsqlSettlementRunLock(
     dataSource: DataSource,
     private val properties: SettlementBatchProperties,

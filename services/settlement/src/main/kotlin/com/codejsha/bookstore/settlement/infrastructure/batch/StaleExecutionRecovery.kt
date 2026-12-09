@@ -7,6 +7,7 @@ import org.springframework.batch.core.BatchStatus
 import org.springframework.batch.core.ExitStatus
 import org.springframework.batch.core.job.JobExecution
 import org.springframework.batch.core.repository.JobRepository
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
 import java.time.Duration
@@ -16,6 +17,7 @@ import java.time.ZoneOffset
 import javax.sql.DataSource
 
 @Component
+@ConditionalOnBooleanProperty("settlement.batch.enabled")
 class StaleExecutionRecovery(
     private val jobRepository: JobRepository,
     private val properties: SettlementBatchProperties,

@@ -2,10 +2,12 @@ package com.codejsha.bookstore.settlement.infrastructure.batch
 
 import com.codejsha.bookstore.settlement.application.SettlementRunLockLostException
 import com.codejsha.bookstore.settlement.application.port.SettlementRunLock
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 
 @Component
+@ConditionalOnBooleanProperty("settlement.batch.enabled")
 class SettlementRunLockGuard(
     private val runLock: SettlementRunLock,
 ) {
