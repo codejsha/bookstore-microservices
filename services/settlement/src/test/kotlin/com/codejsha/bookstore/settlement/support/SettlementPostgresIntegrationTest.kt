@@ -18,6 +18,7 @@ import javax.sql.DataSource
         "spring.flyway.enabled=false",
         "spring.batch.job.enabled=false",
         "management.otlp.metrics.export.enabled=false",
+        "settlement.batch.enabled=true",
     ],
 )
 @SpringBatchTest

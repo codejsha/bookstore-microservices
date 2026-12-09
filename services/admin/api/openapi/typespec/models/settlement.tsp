@@ -63,20 +63,3 @@ model AdminSettlementResponse {
 }
 
 model AdminSettlementFindAllResponse is PaginatedResponse<AdminSettlementItem>;
-
-// ─── Manual settlement run trigger ──────────────────────────────────────────
-
-@doc("Trigger a manual re-settlement run for a closed business date (D-1 or earlier).")
-model AdminSettlementRunRequest {
-  target_date: plainDate;
-  rerun?: boolean;
-}
-
-@doc("Acknowledged manual settlement run; the batch job executes asynchronously.")
-model AdminSettlementRunResponse {
-  @statusCode statusCode: 202;
-  uid: uuid;
-  target_date: plainDate;
-  status: string;
-  started_at: utcDateTime;
-}

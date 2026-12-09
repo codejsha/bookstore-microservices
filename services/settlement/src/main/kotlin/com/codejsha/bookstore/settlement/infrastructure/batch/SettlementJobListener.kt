@@ -3,6 +3,7 @@ package com.codejsha.bookstore.settlement.infrastructure.batch
 import org.springframework.batch.core.BatchStatus
 import org.springframework.batch.core.job.JobExecution
 import org.springframework.batch.core.listener.JobExecutionListener
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Component
 import java.time.LocalDateTime
@@ -13,6 +14,7 @@ import kotlin.uuid.toJavaUuid
 import javax.sql.DataSource
 
 @Component
+@ConditionalOnBooleanProperty("settlement.batch.enabled")
 class SettlementJobListener(
     dataSource: DataSource,
 ) : JobExecutionListener {

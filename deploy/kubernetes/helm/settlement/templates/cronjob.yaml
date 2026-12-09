@@ -31,6 +31,9 @@ spec:
             {{- with .Values.podAnnotations }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+            {{- with .Values.batch.podAnnotations }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
           labels:
             {{- include "settlement.labels" . | nindent 12 }}
             app.kubernetes.io/component: batch

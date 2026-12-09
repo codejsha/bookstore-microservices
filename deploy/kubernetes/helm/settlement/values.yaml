@@ -1,4 +1,4 @@
-replicaCount: 2
+replicaCount: 1
 revisionHistoryLimit: 3
 
 image:
@@ -62,13 +62,6 @@ podAnnotations:
     db.username={{ .Data.username }}
     db.password={{ .Data.password }}
     db.name=settlement_db
-    {{- end -}}
-  vault.hashicorp.com/agent-inject-secret-payment-db.properties: "database/static-creds/settlement-payment-postgres-static"
-  vault.hashicorp.com/agent-inject-template-payment-db.properties: |
-    {{- with secret "database/static-creds/settlement-payment-postgres-static" -}}
-    payment.db.username={{ .Data.username }}
-    payment.db.password={{ .Data.password }}
-    payment.db.name=payment_db
     {{- end -}}
 podLabels:
   app.kubernetes.io/group: bookstore
@@ -143,6 +136,14 @@ batch:
   activeDeadlineSeconds: 3600
   ttlSecondsAfterFinished: 86400
   restartPolicy: Never
+  podAnnotations:
+    vault.hashicorp.com/agent-inject-secret-payment-db.properties: "database/static-creds/settlement-payment-postgres-static"
+    vault.hashicorp.com/agent-inject-template-payment-db.properties: |
+      {{- with secret "database/static-creds/settlement-payment-postgres-static" -}}
+      payment.db.username={{ .Data.username }}
+      payment.db.password={{ .Data.password }}
+      payment.db.name=payment_db
+      {{- end -}}
   extraEnv: []
   resources:
     requests:
@@ -191,8 +192,8 @@ appConfig:
       username: ${db.username}
       password: ${db.password}
       hikari:
-        minimum-idle: 30
-        maximum-pool-size: 30
+        minimum-idle: 2
+        maximum-pool-size: 5
         connection-timeout: 10000
         validation-timeout: 5000
         leak-detection-threshold: 60000

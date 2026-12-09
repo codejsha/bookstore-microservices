@@ -52,7 +52,6 @@ class ReadinessDataSourceAutoConfigurationTest {
     @Test
     fun `context_vaultWatchersRegistered_rotatesBothPools`() {
         contextRunner
-            .withBean("paymentDataSource", HikariDataSource::class.java, { HikariDataSource() })
             .withUserConfiguration(VaultCredentialConfig::class.java)
             .run { context ->
                 assertEquals(2, context.getBeanNamesForType(VaultCredentialWatcher::class.java).size)

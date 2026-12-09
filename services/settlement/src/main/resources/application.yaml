@@ -2,6 +2,10 @@ spring:
   application:
     name: settlement
     version: 1.0.0
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.batch.autoconfigure.BatchAutoConfiguration
+      - org.springframework.boot.batch.autoconfigure.BatchJobLauncherAutoConfiguration
   batch:
     job:
       enabled: false
@@ -18,3 +22,6 @@ spring:
   application:
     name: settlement
     version: 1.0.0
+settlement:
+  batch:
+    enabled: true

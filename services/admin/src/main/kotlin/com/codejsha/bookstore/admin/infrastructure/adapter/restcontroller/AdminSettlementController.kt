@@ -1,16 +1,12 @@
 package com.codejsha.bookstore.admin.infrastructure.adapter.restcontroller
 
 import com.codejsha.bookstore.admin.application.usecase.SettlementUseCase
-import com.codejsha.bookstore.admin.domain.model.command.TriggerSettlementRunCommand
 import com.codejsha.bookstore.admin.domain.model.option.SettlementQueryOption
 import com.codejsha.bookstore.admin.infrastructure.support.auth.HttpPrincipalResolver
 import com.codejsha.bookstore.generated.application.port.openapi.api.AdminSettlementApi
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementFindAllResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementResponse
-import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementRunRequest
-import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementRunResponse
 import org.springframework.data.domain.Pageable
-import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RestController
 import java.time.LocalDate
@@ -42,18 +38,5 @@ class AdminSettlementController(
         principalResolver.requireStaff()
         val context = buildContext()
         return ResponseEntity.ok(toAdminSettlementResponse(settlementUseCase.findSettlement(uid, context)))
-    }
-
-    override fun adminSettlementsTriggerRun(
-        requestBody: AdminSettlementRunRequest,
-    ): ResponseEntity<AdminSettlementRunResponse> {
-        principalResolver.requireManager()
-        val context = buildContext()
-        val command = TriggerSettlementRunCommand(
-            targetDate = requestBody.targetDate,
-            rerun = requestBody.rerun ?: false,
-        )
-        val ack = settlementUseCase.triggerSettlementRun(command, context)
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(toAdminSettlementRunResponse(ack))
     }
 }

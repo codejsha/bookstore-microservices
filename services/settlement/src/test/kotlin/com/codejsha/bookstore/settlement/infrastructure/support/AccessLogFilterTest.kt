@@ -97,14 +97,14 @@ class AccessLogFilterTest {
 
     @Test
     fun `doFilter_serverError_logsAtError`() {
-        val request = MockHttpServletRequest("POST", "/api/v1/settlement-runs")
+        val request = MockHttpServletRequest("GET", "/api/v1/settlements")
 
         filter.doFilter(request, MockHttpServletResponse(), respondingWith(503))
 
         val event = appender.list.single()
         assertEquals(Level.ERROR, event.level)
         assertEquals(503, fieldsOf(event)["status"])
-        assertEquals("POST", fieldsOf(event)["method"])
+        assertEquals("GET", fieldsOf(event)["method"])
     }
 
     @Test

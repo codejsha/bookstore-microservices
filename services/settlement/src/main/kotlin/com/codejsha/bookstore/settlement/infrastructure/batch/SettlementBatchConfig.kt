@@ -22,6 +22,7 @@ import org.springframework.batch.infrastructure.item.database.support.PostgresPa
 import org.springframework.batch.infrastructure.repeat.RepeatStatus
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.dao.TransientDataAccessException
@@ -37,6 +38,7 @@ import kotlin.uuid.toJavaUuid
 import javax.sql.DataSource
 
 @Configuration
+@ConditionalOnBooleanProperty("settlement.batch.enabled")
 class SettlementBatchConfig(
     private val properties: SettlementBatchProperties,
 ) {

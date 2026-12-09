@@ -1,6 +1,7 @@
 package com.codejsha.bookstore.settlement.infrastructure.batch
 
 import com.codejsha.bookstore.settlement.config.properties.SettlementBatchProperties
+import com.codejsha.bookstore.settlement.config.properties.SettlementRunProperties
 import com.codejsha.bookstore.settlement.support.FakeSettlementRunLock
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -77,6 +78,54 @@ class SettlementJobRunnerTest {
         assertEquals(0, outcome.exitCode)
         assertEquals("manual-2", outcome["start.rerunId"])
         assertEquals("true", outcome["start.rerunId.identifying"])
+    }
+
+    @Test
+    fun `run_targetDateProperty_launchesThatDate`() {
+        val outcome = runInChildJvm(Scenario.JOB_COMPLETES, properties = mapOf(PROP_TARGET_DATE to "2026-07-01"))
+
+        assertEquals(0, outcome.exitCode)
+        assertEquals("1", outcome["start.count"])
+        assertEquals("2026-07-01", outcome["start.targetDate"])
+        assertNull(outcome["start.rerunId"])
+    }
+
+    @Test
+    fun `run_rerunIdProperty_addsAnIdentifyingRerunId`() {
+        val outcome = runInChildJvm(
+            Scenario.JOB_COMPLETES,
+            properties = mapOf(PROP_TARGET_DATE to "2026-07-01", PROP_RERUN_ID to "manual-3"),
+        )
+
+        assertEquals(0, outcome.exitCode)
+        assertEquals("manual-3", outcome["start.rerunId"])
+        assertEquals("true", outcome["start.rerunId.identifying"])
+    }
+
+    @Test
+    fun `run_optionAndProperty_optionTakesPrecedence`() {
+        val outcome = runInChildJvm(
+            Scenario.JOB_COMPLETES,
+            "--targetDate=2026-07-01",
+            "--rerun.id=from-option",
+            properties = mapOf(PROP_TARGET_DATE to "2026-06-30", PROP_RERUN_ID to "from-property"),
+        )
+
+        assertEquals(0, outcome.exitCode)
+        assertEquals("2026-07-01", outcome["start.targetDate"])
+        assertEquals("from-option", outcome["start.rerunId"])
+    }
+
+    @Test
+    fun `run_targetDateNotYetClosed_exitsOneWithoutTouchingTheLockOrTheJob`() {
+        val today = LocalDate.now(ZoneId.of(TIMEZONE))
+
+        val outcome = runInChildJvm(Scenario.JOB_COMPLETES, "--targetDate=${today.plusDays(1)}")
+
+        assertEquals(1, outcome.exitCode)
+        assertEquals("0", outcome["start.count"])
+        assertNull(outcome["uncaught"])
+        assertEquals("false", outcome["exit.contextActive"])
     }
 
     @Test
@@ -179,12 +228,17 @@ class SettlementJobRunnerTest {
         operator fun get(key: String): String? = report.getProperty(key)
     }
 
-    private fun runInChildJvm(scenario: Scenario, vararg runnerArgs: String): Outcome {
+    private fun runInChildJvm(
+        scenario: Scenario,
+        vararg runnerArgs: String,
+        properties: Map<String, String> = emptyMap(),
+    ): Outcome {
         val reportFile = workDir.resolve("report.properties")
         val outputFile = workDir.resolve("child-output.log")
         val agents = ManagementFactory.getRuntimeMXBean().inputArguments.filter { it.startsWith("-javaagent:") }
         val command = listOf(Path.of(System.getProperty("java.home"), "bin", "java").toString()) +
             agents +
+            properties.map { (key, value) -> "-D$key=$value" } +
             listOf(SettlementJobRunnerProcess::class.java.name, scenario.name, reportFile.toString()) +
             runnerArgs
         val process = ProcessBuilder(command)
@@ -223,6 +277,8 @@ internal enum class Scenario {
 internal const val UNCAUGHT_EXIT_CODE = 70
 internal const val OTHER_RUN = "other-run"
 internal const val TIMEZONE = "Asia/Seoul"
+internal const val PROP_TARGET_DATE = "test.settlement.run.targetDate"
+internal const val PROP_RERUN_ID = "test.settlement.run.rerunId"
 private const val JOB_NAME = "dailySettlementJob"
 private val DATE: LocalDate = LocalDate.of(2026, 7, 1)
 
@@ -239,7 +295,13 @@ internal object SettlementJobRunnerProcess {
         val runLock = FakeSettlementRunLock(
             heldBy = if (scenario == Scenario.DATE_LOCKED_BY_ANOTHER_RUN) mapOf(DATE to OTHER_RUN) else emptyMap(),
         )
-        val properties = SettlementBatchProperties(timezone = TIMEZONE)
+        val properties = SettlementBatchProperties(
+            timezone = TIMEZONE,
+            run = SettlementRunProperties(
+                targetDate = System.getProperty(PROP_TARGET_DATE),
+                rerunId = System.getProperty(PROP_RERUN_ID),
+            ),
+        )
         val applicationContext = GenericApplicationContext().apply { refresh() }
         val job = mock(Job::class.java)
         given(job.name).willReturn(JOB_NAME)

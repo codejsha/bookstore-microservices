@@ -4,43 +4,19 @@ package com.codejsha.bookstore.generated.application.port.openapi.api
 
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementFindAllResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementFindResponse
-import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementRunRequest
-import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementRunResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.SettlementStatus
 import java.time.LocalDate
-import jakarta.validation.Valid
 import org.springframework.data.domain.Pageable
 import org.springframework.http.ResponseEntity
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 
 /**
  * Settlement API
  */
 interface SettlementApi {
-
-    /**
-     * Trigger a manual re-settlement run for a closed business date (D-1 or earlier). Rejected with 400 if a run for that date is already running, if the date is already settled (unless rerun=true), or if the date is not yet closed.
-     * Errors:
-     * 400 (BadRequestError) — The server could not understand the request due to invalid syntax.
-     *
-     * POST /api/v1/settlement-runs
-     * @param requestBody @Valid @RequestBody
-     * @return ResponseEntity<SettlementRunResponse>
-     */
-    @PreAuthorize("isAuthenticated()")
-    @PostMapping(
-        value = ["/api/v1/settlement-runs"],
-        consumes = ["application/json"],
-        produces = ["application/json"]
-    )
-    fun settlementRunsCreate(
-        @Valid @RequestBody requestBody: SettlementRunRequest
-    ): ResponseEntity<SettlementRunResponse>
 
     /**
      * Find settlement buckets, optionally filtered by date and status

@@ -40,22 +40,29 @@ class SettlementJobRunner(
     private val log = LoggerFactory.getLogger(javaClass)
 
     override fun run(args: ApplicationArguments) {
-        val targetDate = args.getOptionValues("targetDate")
-            ?.firstOrNull()
+        val zone = ZoneId.of(properties.timezone)
+        val today = LocalDate.now(zone)
+        val targetDate = (args.option("targetDate") ?: properties.run.targetDate?.takeIf { it.isNotBlank() })
             ?.let { LocalDate.parse(it) }
-            ?: LocalDate.now(ZoneId.of(properties.timezone)).minusDays(1)
+            ?: today.minusDays(1)
+        val rerunId = args.option("rerun.id") ?: properties.run.rerunId?.takeIf { it.isNotBlank() }
 
         val runUid = Uuid.generateV7().toJavaUuid().toString()
         val builder = JobParametersBuilder()
             .addLocalDate("targetDate", targetDate, true)
             .addString("runUid", runUid, false)
-        args.getOptionValues("rerun.id")?.firstOrNull()?.let { builder.addString("rerun.id", it, true) }
+        rerunId?.let { builder.addString("rerun.id", it, true) }
 
-        val code = try {
-            launch(targetDate, runUid, builder.toJobParameters())
-        } catch (e: Exception) {
-            log.error("Settlement run for {} failed to launch", targetDate, e)
+        val code = if (!targetDate.isBefore(today)) {
+            log.error("Settlement target date {} is not a closed business day (today is {} in {})", targetDate, today, zone)
             1
+        } else {
+            try {
+                launch(targetDate, runUid, builder.toJobParameters())
+            } catch (e: Exception) {
+                log.error("Settlement run for {} failed to launch", targetDate, e)
+                1
+            }
         }
         val exitCode = SpringApplication.exit(applicationContext, ExitCodeGenerator { code })
         exitProcess(exitCode)
@@ -106,4 +113,6 @@ class SettlementJobRunner(
             runLock.release(targetDate, runUid)
         }
     }
+
+    private fun ApplicationArguments.option(name: String): String? = getOptionValues(name)?.firstOrNull()
 }

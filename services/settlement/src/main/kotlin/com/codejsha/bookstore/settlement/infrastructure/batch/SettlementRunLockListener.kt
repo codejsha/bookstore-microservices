@@ -4,9 +4,11 @@ import com.codejsha.bookstore.settlement.application.port.SettlementRunLock
 import org.slf4j.LoggerFactory
 import org.springframework.batch.core.job.JobExecution
 import org.springframework.batch.core.listener.JobExecutionListener
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.stereotype.Component
 
 @Component
+@ConditionalOnBooleanProperty("settlement.batch.enabled")
 class SettlementRunLockListener(
     private val runLock: SettlementRunLock,
 ) : JobExecutionListener {

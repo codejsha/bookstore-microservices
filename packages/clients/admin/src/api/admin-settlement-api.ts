@@ -18,8 +18,6 @@ export class ApiError extends Error {
 }
 import type { AdminSettlementFindAllResponse } from '../model/admin-settlement-find-all-response';
 import type { AdminSettlementResponse } from '../model/admin-settlement-response';
-import type { AdminSettlementRunRequest } from '../model/admin-settlement-run-request';
-import type { AdminSettlementRunResponse } from '../model/admin-settlement-run-response';
 
 export interface Pageable {
   page?: number;
@@ -43,17 +41,6 @@ export interface AdminSettlementApiCredentials {
  * AdminSettlement API
  */
 export interface AdminSettlementApi {
-
-  /**
-   * Trigger a manual re-settlement run for a closed business date. Rejected with 400 if a run for that date is already running, the date is already settled (unless rerun=true), or the date is not yet closed.
-   * Errors:
-   * 400 (BadRequestError) — The server could not understand the request due to invalid syntax.
-   * 401 (UnauthorizedError) — Access is unauthorized.
-   * 403 (ForbiddenError) — Access is forbidden.
-   */
-  adminSettlementsTriggerRun(
-    body: AdminSettlementRunRequest,
-  ): Promise<AdminSettlementRunResponse>;
 
   /**
    * List settlement buckets, optionally filtered by date and status
@@ -88,46 +75,13 @@ export class AdminSettlementApiClient implements AdminSettlementApi {
     this.credentials = credentials;
   }
 
-  async adminSettlementsTriggerRun(
-    body: AdminSettlementRunRequest,
-  ): Promise<AdminSettlementRunResponse> {
-    const url = `${this.baseUrl}/api/v1/admin/settlement-runs`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        ...(this.credentials.bearerAuth ? { 'Authorization': `Bearer ${this.credentials.bearerAuth}` } : {}),
-      },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      const contentType = response.headers.get('content-type') ?? '';
-      let body: unknown;
-      try {
-        if (contentType.includes('json')) {
-          body = await response.json();
-        } else if (contentType.startsWith('text/')) {
-          body = await response.text();
-        } else if (response.headers.get('content-length') !== '0') {
-          body = await response.blob();
-        }
-      } catch {
-        // Response body was unreadable / malformed — leave `body` undefined so the
-        // caller still gets the status and can inspect headers if needed.
-      }
-      throw new ApiError(response.status, response.statusText, body);
-    }
-    return await response.json() as AdminSettlementRunResponse;
-  }
-
   async adminSettlementsListSettlements(
     date: Date | undefined,
     status: string | undefined,
     pageable: Pageable,
   ): Promise<AdminSettlementFindAllResponse> {
     const params = new URLSearchParams();
-    if (date !== undefined) params.append('date', Array.isArray(date) ? (date as readonly unknown[]).join(',') : String(date));
+    if (date !== undefined) params.append('date', Array.isArray(date) ? (date as readonly unknown[]).join(',') : date.toISOString().slice(0, 10));
     if (status !== undefined) params.append('status', Array.isArray(status) ? (status as readonly unknown[]).join(',') : String(status));
     if (pageable.page !== undefined) params.append('page', String(pageable.page));
     if (pageable.size !== undefined) params.append('size', String(pageable.size));

@@ -11,7 +11,6 @@ import com.codejsha.bookstore.admin.domain.model.external.Refund
 import com.codejsha.bookstore.admin.domain.model.external.RiskEntry
 import com.codejsha.bookstore.admin.domain.model.external.SettlementBucket
 import com.codejsha.bookstore.admin.domain.model.external.SettlementDetailLine
-import com.codejsha.bookstore.admin.domain.model.external.SettlementRunAck
 import com.codejsha.bookstore.admin.domain.model.external.Stock
 import com.codejsha.bookstore.admin.domain.model.external.StockAtWarehouse
 import com.codejsha.bookstore.admin.domain.model.external.Subject
@@ -34,7 +33,6 @@ import com.codejsha.bookstore.generated.application.port.openapi.model.AdminRisk
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementDetailItem
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementItem
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementResponse
-import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSettlementRunResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminStockResponse
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminStockWarehouseItem
 import com.codejsha.bookstore.generated.application.port.openapi.model.AdminSubjectItem
@@ -261,11 +259,4 @@ internal fun toAdminSettlementDetailItem(line: SettlementDetailLine) = AdminSett
     currency = line.currency,
     paymentMethod = line.paymentMethod,
     occurredAt = line.occurredAt,
-)
-
-internal fun toAdminSettlementRunResponse(ack: SettlementRunAck) = AdminSettlementRunResponse(
-    uid = ack.uid,
-    targetDate = ack.targetDate,
-    status = ack.status,
-    startedAt = ack.startedAt,
 )
