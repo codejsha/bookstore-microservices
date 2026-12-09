@@ -5,7 +5,7 @@ extraEnv:
   - name: SPRING_PROFILES_ACTIVE
     value: dev
   - name: SPRING_CONFIG_IMPORT
-    value: "optional:file:/vault/secrets/db.properties,optional:file:/vault/secrets/payment-db.properties"
+    value: "optional:file:/vault/secrets/db.properties"
 
 batch:
   extraEnv:
