@@ -11,6 +11,12 @@ data class SettlementBatchProperties(
     val lock: SettlementRunLockProperties = SettlementRunLockProperties(),
     val paymentDb: PaymentDbConnection = PaymentDbConnection(),
     val reconcile: ReconcileProperties = ReconcileProperties(),
+    val run: SettlementRunProperties = SettlementRunProperties(),
+)
+
+data class SettlementRunProperties(
+    val targetDate: String? = null,
+    val rerunId: String? = null,
 )
 
 data class SettlementRunLockProperties(
