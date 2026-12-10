@@ -77,10 +77,12 @@ locals {
     kafka = [
       { path = "kv-infra/data/harbor/robots/pull/credentials", capabilities = ["read"] },
     ]
-    flink             = []
-    foundation-alerts = []
-    argo-rollouts     = []
-    kyverno           = []
+    foundation-alerts = [
+      { path = "kv-infra/data/grafana/mcp/token", capabilities = ["create", "read", "update", "list"] },
+    ]
+    flink         = []
+    argo-rollouts = []
+    kyverno       = []
   }
 
   config_policies = {

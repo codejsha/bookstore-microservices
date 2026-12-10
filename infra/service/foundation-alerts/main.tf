@@ -441,3 +441,21 @@ module "identity_authz_alerts" {
     grafana = grafana
   }
 }
+
+resource "grafana_service_account" "mcp" {
+  name = "mcp"
+  role = "Viewer"
+}
+
+resource "grafana_service_account_token" "mcp" {
+  name               = "mcp"
+  service_account_id = grafana_service_account.mcp.id
+}
+
+resource "vault_kv_secret_v2" "grafana_mcp_token" {
+  mount = "kv-infra"
+  name  = "grafana/mcp/token"
+  data_json = jsonencode({
+    token = grafana_service_account_token.mcp.key
+  })
+}
