@@ -443,12 +443,12 @@ module "identity_authz_alerts" {
 }
 
 resource "grafana_service_account" "mcp" {
-  name = "mcp"
+  name = "grafana_mcp"
   role = "Viewer"
 }
 
 resource "grafana_service_account_token" "mcp" {
-  name               = "mcp"
+  name               = "grafana_mcp"
   service_account_id = grafana_service_account.mcp.id
 }
 
