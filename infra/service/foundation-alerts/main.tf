@@ -8,6 +8,10 @@ terraform {
       source  = "grafana/grafana"
       version = "~> 4.44"
     }
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.14"
+    }
   }
 }
 
@@ -447,9 +451,23 @@ resource "grafana_service_account" "mcp" {
   role = "Viewer"
 }
 
+resource "time_rotating" "grafana_mcp_token" {
+  rotation_days = 90
+}
+
+resource "time_static" "grafana_mcp_token" {
+  triggers = {
+    rotation = time_rotating.grafana_mcp_token.id
+  }
+}
+
 resource "grafana_service_account_token" "mcp" {
   name               = "grafana_mcp"
   service_account_id = grafana_service_account.mcp.id
+
+  lifecycle {
+    replace_triggered_by = [time_static.grafana_mcp_token]
+  }
 }
 
 resource "vault_kv_secret_v2" "grafana_mcp_token" {
